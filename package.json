@@ -8,6 +8,8 @@
   },
   "scripts": {
     "dev": "vite",
+    "dev:be": "npm run start --prefix backend",
+    "dev:all": "concurrently \"npm run dev\" \"npm run dev:be\"",
     "build": "run-p type-check \"build-only {@}\" --",
     "preview": "vite preview",
     "build-only": "vite build",
@@ -18,6 +20,7 @@
     "format": "prettier --write --experimental-cli src/"
   },
   "dependencies": {
+    "axios": "^1.13.2",
     "vue": "^3.5.25",
     "vue-router": "^4.6.3"
   },
@@ -29,6 +32,7 @@
     "@vue/eslint-config-prettier": "^10.2.0",
     "@vue/eslint-config-typescript": "^14.6.0",
     "@vue/tsconfig": "^0.8.1",
+    "concurrently": "^9.2.1",
     "eslint": "^9.39.1",
     "eslint-plugin-oxlint": "~1.29.0",
     "eslint-plugin-vue": "~10.5.1",
