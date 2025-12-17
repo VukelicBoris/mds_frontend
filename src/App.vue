@@ -6,4 +6,12 @@ import { RouterView } from 'vue-router'
   <RouterView />
 </template>
 
-<style scoped></style>
+<style>
+body {
+  margin: 0;
+  height: 100vh;
+}
+#app {
+  height: 100%;
+}
+</style>
