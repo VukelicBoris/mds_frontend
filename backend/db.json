@@ -1,36 +1,6 @@
 {
   "users": [
     {
-      "id": 1,
-      "firstName": "Casper",
-      "lastName": "Emmerich",
-      "email": "joaquin_kihn@gmail.com",
-      "avatar": null,
-      "country": {
-        "id": 29,
-        "name": "French Southern Territories"
-      },
-      "role": {
-        "id": 1,
-        "name": "Administrator"
-      }
-    },
-    {
-      "id": 2,
-      "firstName": "Andy",
-      "lastName": "White",
-      "email": "wilson.heller24@hotmail.com",
-      "avatar": "https://avatars.githubusercontent.com/u/58980555",
-      "country": {
-        "id": 23,
-        "name": "Malta"
-      },
-      "role": {
-        "id": 1,
-        "name": "Administrator"
-      }
-    },
-    {
       "id": 3,
       "firstName": "Vicente",
       "lastName": "Kuhic",

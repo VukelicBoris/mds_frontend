@@ -8,6 +8,7 @@ import Column from 'primevue/column'
 import {
   AutoComplete,
   Button,
+  Dialog,
   FloatLabel,
   InputText,
   Paginator,
@@ -32,6 +33,10 @@ const roleSuggestions = ref<Role[]>([])
 const selectedRole = ref<Role | null>(null)
 
 const searchInput = ref<string>('')
+
+const selectedUser = ref<User | null>(null)
+const deleteUserDialog = ref<boolean>(false)
+const deletingUser = ref<boolean>(false)
 
 const route = useRoute()
 const router = useRouter()
@@ -165,6 +170,29 @@ const handleCountrySearch = (event: AutoCompleteCompleteEvent) => {
   countrySuggestions.value = res
 }
 
+const confirmDeleteUser = (user: User) => {
+  selectedUser.value = user
+  deleteUserDialog.value = true
+}
+const cancelDelete = () => {
+  deleteUserDialog.value = false
+  selectedUser.value = null
+}
+const deleteUser = async () => {
+  if (selectedUser.value?.id) {
+    try {
+      deletingUser.value = true
+      await usersApi.delete(selectedUser.value?.id)
+      fetchUsers()
+      deletingUser.value = false
+      deleteUserDialog.value = false
+      selectedUser.value = null
+    } catch (error) {
+      console.log(error)
+    }
+  }
+}
+
 watch(
   [roles, () => route.query['role.id']],
   () => {
@@ -195,13 +223,13 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div class="flex flex-col p-4">
-    <h1>Users</h1>
+  <div class="flex flex-col p-4 users-wrapper">
+    <h1 class="text-4xl font-bold">Users</h1>
     <DataTable :value="users" class="mt-4">
       <template #header>
         <div class="flex flex-row gap-4">
           <FloatLabel>
-            <InputText id="search" v-model="searchInput" placeholder="Search users..." />
+            <InputText id="search" v-model="searchInput" />
             <label for="search">Search</label>
           </FloatLabel>
           <FloatLabel>
@@ -237,7 +265,20 @@ onBeforeUnmount(() => {
       <Column field="email" header="Email"></Column>
       <Column field="role.name" header="Role"></Column>
       <Column field="country.name" header="Country"></Column>
-      <Column field="actions" alignFrozen="right" frozen header="Actions"></Column>
+      <Column field="actions" alignFrozen="right" frozen header="Actions">
+        <template #body="slotProps">
+          <Button
+            icon="pi pi-trash"
+            variant="outlined"
+            rounded
+            severity="danger"
+            @click="confirmDeleteUser(slotProps.data)"
+          />
+        </template>
+      </Column>
+      <template #empty>
+        <div class="p-4 text-center text-gray-500">No users found.</div>
+      </template>
       <template #footer>
         <Paginator
           :rows="limit"
@@ -248,7 +289,45 @@ onBeforeUnmount(() => {
         ></Paginator>
       </template>
     </DataTable>
+    <Dialog
+      v-model:visible="deleteUserDialog"
+      :style="{ width: '450px' }"
+      header="Confirm"
+      :modal="true"
+    >
+      <div class="flex items-center gap-4">
+        <i class="pi pi-exclamation-triangle !text-3xl" />
+        <span v-if="selectedUser"
+          >Are you sure you want to delete user
+          <b>{{ `${selectedUser.firstName} ${selectedUser.lastName}` }}</b
+          >?</span
+        >
+      </div>
+      <template #footer>
+        <Button
+          label="No"
+          icon="pi pi-times"
+          text
+          @click="cancelDelete"
+          severity="secondary"
+          variant="text"
+        />
+        <Button
+          label="Yes"
+          :disabled="deletingUser"
+          :loading="deletingUser"
+          icon="pi pi-check"
+          @click="deleteUser"
+          severity="danger"
+        />
+      </template>
+    </Dialog>
   </div>
 </template>
 
-<style scoped></style>
+<style scoped>
+.users-wrapper {
+  max-width: 1200px;
+  margin: 0 auto;
+}
+</style>

@@ -20,4 +20,13 @@ export const usersApi = {
       throw error
     }
   },
+  delete: async (id: number) => {
+    try {
+      const res = await http.delete(`/users/${id}`)
+      return res
+    } catch (error) {
+      console.log(error)
+      throw error
+    }
+  },
 }

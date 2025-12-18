@@ -9,8 +9,8 @@ import AppHeader from './components/AppHeader.vue'
     <AppHeader />
     <div class="grow-1 overflow-auto">
       <RouterView />
+      <AppFooter />
     </div>
-    <AppFooter />
   </div>
 </template>
 

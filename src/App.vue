@@ -11,6 +11,7 @@ import { RouterView } from 'vue-router'
 body {
   margin: 0;
   height: 100vh;
+  color: var(--p-text-color);
 }
 #app {
   height: 100%;
