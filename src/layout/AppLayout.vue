@@ -5,9 +5,9 @@ import AppHeader from './components/AppHeader.vue'
 </script>
 
 <template>
-  <div class="app-wrapper">
+  <div class="app-wrapper flex flex-col">
     <AppHeader />
-    <div class="page-wrapper">
+    <div class="grow-1 overflow-auto">
       <RouterView />
     </div>
     <AppFooter />
@@ -16,12 +16,6 @@ import AppHeader from './components/AppHeader.vue'
 
 <style scoped>
 .app-wrapper {
-  display: flex;
-  flex-direction: column;
   height: 100%;
-}
-.page-wrapper {
-  flex-grow: 1;
-  overflow: auto;
 }
 </style>

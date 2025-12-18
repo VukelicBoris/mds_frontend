@@ -15,4 +15,6 @@ export interface GetUserListParams {
   _limit: number
   _page: number
   'role.id'?: number
+  'country.id'?: number
+  q?: string
 }

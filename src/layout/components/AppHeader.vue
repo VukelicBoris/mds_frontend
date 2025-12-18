@@ -1,7 +1,7 @@
 <script setup lang="ts"></script>
 
 <template>
-  <header>
+  <header class="p-4">
     <span>MDS frontend task</span>
   </header>
 </template>

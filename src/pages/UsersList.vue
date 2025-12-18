@@ -1,22 +1,38 @@
 <script setup lang="ts">
 import { usersApi } from '@/api/users/users.api'
 import { type GetUserListParams, type User } from '@/api/users/users.types'
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import DataTable from 'primevue/datatable'
 import Column from 'primevue/column'
-import { AutoComplete, Paginator, type AutoCompleteCompleteEvent, type PageState } from 'primevue'
+import {
+  AutoComplete,
+  Button,
+  FloatLabel,
+  InputText,
+  Paginator,
+  type AutoCompleteCompleteEvent,
+  type PageState,
+} from 'primevue'
 import { countriesApi } from '@/api/countries/countries.api'
 import type { Country } from '@/api/countries/countries.types'
 import { rolesApi } from '@/api/roles/roles.api'
 import type { Role } from '@/api/roles/roles.types'
+import debounce from 'lodash.debounce'
 
 const users = ref<User[]>([])
 const total = ref<number>(0)
+
 const countries = ref<Country[]>([])
+const countrySuggestions = ref<Country[]>([])
+const selectedCountry = ref<Country | null>(null)
+
 const roles = ref<Role[]>([])
 const roleSuggestions = ref<Role[]>([])
 const selectedRole = ref<Role | null>(null)
+
+const searchInput = ref<string>('')
+
 const route = useRoute()
 const router = useRouter()
 
@@ -34,7 +50,9 @@ const fetchUsers = async () => {
   try {
     const params: GetUserListParams = { _page: page.value, _limit: limit.value }
 
-    if (selectedRole.value != null) params['role.id'] = selectedRole.value.id
+    if (route.query['role.id']) params['role.id'] = Number(route.query['role.id'])
+    if (route.query['country.id']) params['country.id'] = Number(route.query['country.id'])
+    if (route.query['q']) params['q'] = String(route.query['q'])
 
     const res = await usersApi.getAll(params)
     total.value = Number(res.headers['x-total-count'] ?? 0)
@@ -48,6 +66,7 @@ const fetchCountries = async () => {
   try {
     const res = await countriesApi.getAll()
     countries.value = res
+    countrySuggestions.value = res
   } catch (error) {
     console.log(error)
   }
@@ -69,12 +88,48 @@ onMounted(() => {
 })
 
 watch(
-  [page, limit, () => route.query['role.id']],
+  [
+    page,
+    limit,
+    () => route.query['role.id'],
+    () => route.query['country.id'],
+    () => route.query['q'],
+  ],
   () => {
     fetchUsers()
   },
   { immediate: true },
 )
+
+const updateSearchQuery = debounce((value: string) => {
+  const query: Record<string, string> = {
+    ...route.query,
+    page: '1',
+  }
+  if (value) {
+    query['q'] = value
+  }
+  router.replace({
+    query: query,
+  })
+}, 400)
+
+watch(searchInput, (value) => {
+  updateSearchQuery(value)
+})
+
+const handleClearFilters = () => {
+  selectedRole.value = null
+  selectedCountry.value = null
+  searchInput.value = ''
+
+  router.replace({
+    query: {
+      page: route.query.page ?? '1',
+      limit: route.query.limit ?? '10',
+    },
+  })
+}
 
 const handlePageChange = (event: PageState) => {
   router.replace({
@@ -89,56 +144,100 @@ const handlePageChange = (event: PageState) => {
 const handleRoleSelection = (role: Role) => {
   if (typeof role === 'object') {
     router.replace({ query: { ...route.query, page: '1', 'role.id': String(role.id) } })
-  } else {
-    const newQuery = { ...route.query }
-    delete newQuery['role.id']
-    console.log(newQuery)
-
-    router.replace({
-      query: newQuery,
-    })
   }
 }
+const handleCountrySelection = (country: Country) => {
+  if (typeof country === 'object') {
+    router.replace({ query: { ...route.query, page: '1', 'country.id': String(country.id) } })
+  }
+}
+
 const handleRoleSearch = (event: AutoCompleteCompleteEvent) => {
-  console.log('handleRoleSearch', event)
   const res = roles.value.filter((r) => r.name.toLowerCase().includes(event.query.toLowerCase()))
   console.log(res)
 
   roleSuggestions.value = res
+}
+const handleCountrySearch = (event: AutoCompleteCompleteEvent) => {
+  const res = countries.value.filter((c) =>
+    c.name.toLowerCase().includes(event.query.toLowerCase()),
+  )
+  countrySuggestions.value = res
 }
 
 watch(
   [roles, () => route.query['role.id']],
   () => {
     const id = Number(route.query['role.id'])
-    selectedRole.value = Number.isFinite(id)
-      ? (roles.value.find((r) => Number(r.id) === id) ?? null)
-      : null
+    selectedRole.value = id ? (roles.value.find((r) => Number(r.id) === id) ?? null) : null
   },
   { immediate: true },
 )
+watch(
+  [countries, () => route.query['country.id']],
+  () => {
+    const id = Number(route.query['country.id'])
+    selectedCountry.value = id ? (countries.value.find((c) => Number(c.id) === id) ?? null) : null
+  },
+  { immediate: true },
+)
+watch(
+  () => route.query['q'],
+  (q) => {
+    searchInput.value = q ? String(q) : ''
+  },
+  { immediate: true },
+)
+
+onBeforeUnmount(() => {
+  updateSearchQuery.cancel()
+})
 </script>
 
 <template>
-  <div class="flex flex-column">
+  <div class="flex flex-col p-4">
     <h1>Users</h1>
-    <AutoComplete
-      v-model="selectedRole"
-      optionLabel="name"
-      dropdown
-      :suggestions="roleSuggestions"
-      @complete="handleRoleSearch"
-      @update:modelValue="handleRoleSelection"
-      placeholder="Role"
-    />
-    <DataTable :value="users">
+    <DataTable :value="users" class="mt-4">
+      <template #header>
+        <div class="flex flex-row gap-4">
+          <FloatLabel>
+            <InputText id="search" v-model="searchInput" placeholder="Search users..." />
+            <label for="search">Search</label>
+          </FloatLabel>
+          <FloatLabel>
+            <AutoComplete
+              v-model="selectedRole"
+              optionLabel="name"
+              dropdown
+              :suggestions="roleSuggestions"
+              @complete="handleRoleSearch"
+              @update:modelValue="handleRoleSelection"
+              inputId="role"
+            />
+            <label for="role">Role</label>
+          </FloatLabel>
+          <FloatLabel>
+            <AutoComplete
+              v-model="selectedCountry"
+              optionLabel="name"
+              dropdown
+              :suggestions="countrySuggestions"
+              @complete="handleCountrySearch"
+              @update:modelValue="handleCountrySelection"
+              inputId="country"
+            />
+            <label for="country">Country</label>
+          </FloatLabel>
+          <Button label="Clear filters" @click="handleClearFilters" />
+        </div>
+      </template>
       <Column field="id" header="Id"></Column>
       <Column field="firstName" header="Name"></Column>
       <Column field="lastName" header="Last Name"></Column>
       <Column field="email" header="Email"></Column>
       <Column field="role.name" header="Role"></Column>
       <Column field="country.name" header="Country"></Column>
-      <Column field="actions" header="Actions"></Column>
+      <Column field="actions" alignFrozen="right" frozen header="Actions"></Column>
       <template #footer>
         <Paginator
           :rows="limit"

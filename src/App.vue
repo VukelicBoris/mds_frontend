@@ -7,6 +7,7 @@ import { RouterView } from 'vue-router'
 </template>
 
 <style>
+@import 'tailwindcss';
 body {
   margin: 0;
   height: 100vh;
