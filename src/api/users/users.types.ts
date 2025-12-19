@@ -17,4 +17,16 @@ export interface GetUserListParams {
   'role.id'?: number
   'country.id'?: number
   q?: string
+  _sort?: string
+  _order?: string
+}
+
+export interface Sort {
+  id: Exclude<keyof User, 'avatar' | 'country' | 'role'>
+  name: string
+}
+
+export interface Order {
+  id: string
+  name: string
 }

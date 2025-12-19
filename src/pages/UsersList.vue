@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { usersApi } from '@/api/users/users.api'
-import { type GetUserListParams, type User } from '@/api/users/users.types'
+import { type Order, type GetUserListParams, type Sort, type User } from '@/api/users/users.types'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import DataTable from 'primevue/datatable'
@@ -12,6 +12,7 @@ import {
   FloatLabel,
   InputText,
   Paginator,
+  Select,
   type AutoCompleteCompleteEvent,
   type PageState,
 } from 'primevue'
@@ -33,6 +34,20 @@ const roleSuggestions = ref<Role[]>([])
 const selectedRole = ref<Role | null>(null)
 
 const searchInput = ref<string>('')
+
+const sort = ref<Sort | null>(null)
+const sortOptions = ref<Sort[]>([
+  { id: 'id', name: 'Id' },
+  { id: 'firstName', name: 'First Name' },
+  { id: 'lastName', name: 'Last Name' },
+  { id: 'email', name: 'Email' },
+])
+
+const order = ref<Order | null>(null)
+const orderOptions = ref<Order[]>([
+  { id: 'asc', name: 'Ascending' },
+  { id: 'desc', name: 'Descending' },
+])
 
 const selectedUser = ref<User | null>(null)
 const deleteUserDialog = ref<boolean>(false)
@@ -58,6 +73,8 @@ const fetchUsers = async () => {
     if (route.query['role.id']) params['role.id'] = Number(route.query['role.id'])
     if (route.query['country.id']) params['country.id'] = Number(route.query['country.id'])
     if (route.query['q']) params['q'] = String(route.query['q'])
+    if (route.query['_sort']) params['_sort'] = String(route.query['_sort'])
+    if (route.query['_order']) params['_order'] = String(route.query['_order'])
 
     const res = await usersApi.getAll(params)
     total.value = Number(res.headers['x-total-count'] ?? 0)
@@ -99,6 +116,8 @@ watch(
     () => route.query['role.id'],
     () => route.query['country.id'],
     () => route.query['q'],
+    () => route.query['_sort'],
+    () => route.query['_order'],
   ],
   () => {
     fetchUsers()
@@ -113,6 +132,8 @@ const updateSearchQuery = debounce((value: string) => {
   }
   if (value) {
     query['q'] = value
+  } else {
+    delete query['q']
   }
   router.replace({
     query: query,
@@ -127,6 +148,8 @@ const handleClearFilters = () => {
   selectedRole.value = null
   selectedCountry.value = null
   searchInput.value = ''
+  sort.value = null
+  order.value = null
 
   router.replace({
     query: {
@@ -155,6 +178,12 @@ const handleCountrySelection = (country: Country) => {
   if (typeof country === 'object') {
     router.replace({ query: { ...route.query, page: '1', 'country.id': String(country.id) } })
   }
+}
+const handleSortChange = (value: Sort) => {
+  router.replace({ query: { ...route.query, page: '1', _sort: String(value.id) } })
+}
+const handleOrderChange = (value: Order) => {
+  router.replace({ query: { ...route.query, page: '1', _order: String(value.id) } })
 }
 
 const handleRoleSearch = (event: AutoCompleteCompleteEvent) => {
@@ -216,6 +245,22 @@ watch(
   },
   { immediate: true },
 )
+watch(
+  [() => route.query['_sort']],
+  () => {
+    const id = String(route.query['_sort'])
+    sort.value = id ? (sortOptions.value.find((s) => String(s.id) === id) ?? null) : null
+  },
+  { immediate: true },
+)
+watch(
+  [() => route.query['_order']],
+  () => {
+    const id = String(route.query['_order'])
+    order.value = id ? (orderOptions.value.find((o) => String(o.id) === id) ?? null) : null
+  },
+  { immediate: true },
+)
 
 onBeforeUnmount(() => {
   updateSearchQuery.cancel()
@@ -227,36 +272,60 @@ onBeforeUnmount(() => {
     <h1 class="text-4xl font-bold">Users</h1>
     <DataTable :value="users" class="mt-4">
       <template #header>
-        <div class="flex flex-row gap-4">
-          <FloatLabel>
-            <InputText id="search" v-model="searchInput" />
-            <label for="search">Search</label>
-          </FloatLabel>
-          <FloatLabel>
-            <AutoComplete
-              v-model="selectedRole"
-              optionLabel="name"
-              dropdown
-              :suggestions="roleSuggestions"
-              @complete="handleRoleSearch"
-              @update:modelValue="handleRoleSelection"
-              inputId="role"
-            />
-            <label for="role">Role</label>
-          </FloatLabel>
-          <FloatLabel>
-            <AutoComplete
-              v-model="selectedCountry"
-              optionLabel="name"
-              dropdown
-              :suggestions="countrySuggestions"
-              @complete="handleCountrySearch"
-              @update:modelValue="handleCountrySelection"
-              inputId="country"
-            />
-            <label for="country">Country</label>
-          </FloatLabel>
-          <Button label="Clear filters" @click="handleClearFilters" />
+        <div class="flex flex-row justify-between items-start">
+          <div class="flex flex-row gap-4 flex-wrap">
+            <FloatLabel>
+              <InputText id="search" v-model="searchInput" />
+              <label for="search">Search</label>
+            </FloatLabel>
+            <FloatLabel>
+              <AutoComplete
+                v-model="selectedRole"
+                optionLabel="name"
+                dropdown
+                :suggestions="roleSuggestions"
+                @complete="handleRoleSearch"
+                @update:modelValue="handleRoleSelection"
+                inputId="role"
+              />
+              <label for="role">Role</label>
+            </FloatLabel>
+            <FloatLabel>
+              <AutoComplete
+                v-model="selectedCountry"
+                optionLabel="name"
+                dropdown
+                :suggestions="countrySuggestions"
+                @complete="handleCountrySearch"
+                @update:modelValue="handleCountrySelection"
+                inputId="country"
+              />
+              <label for="country">Country</label>
+            </FloatLabel>
+            <FloatLabel>
+              <Select
+                id="sort"
+                v-model="sort"
+                :options="sortOptions"
+                @update:modelValue="handleSortChange"
+                optionLabel="name"
+                class="min-w-30"
+              />
+              <label for="sort">Sort</label>
+            </FloatLabel>
+            <FloatLabel>
+              <Select
+                id="order"
+                v-model="order"
+                :options="orderOptions"
+                @update:modelValue="handleOrderChange"
+                optionLabel="name"
+                class="min-w-30"
+              />
+              <label for="order">Order</label>
+            </FloatLabel>
+          </div>
+          <Button class="min-w-30" label="Clear filters" @click="handleClearFilters" />
         </div>
       </template>
       <Column field="id" header="Id"></Column>
