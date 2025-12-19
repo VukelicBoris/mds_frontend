@@ -8,6 +8,7 @@ import Column from 'primevue/column'
 import {
   AutoComplete,
   Button,
+  Card,
   Dialog,
   FloatLabel,
   InputText,
@@ -270,94 +271,131 @@ onBeforeUnmount(() => {
 <template>
   <div class="flex flex-col p-4 users-wrapper">
     <h1 class="text-4xl font-bold">Users</h1>
-    <DataTable :value="users" class="mt-4">
-      <template #header>
-        <div class="flex flex-row justify-between items-start">
-          <div class="flex flex-row gap-4 flex-wrap">
-            <FloatLabel>
-              <InputText id="search" v-model="searchInput" />
-              <label for="search">Search</label>
-            </FloatLabel>
-            <FloatLabel>
-              <AutoComplete
-                v-model="selectedRole"
-                optionLabel="name"
-                dropdown
-                :suggestions="roleSuggestions"
-                @complete="handleRoleSearch"
-                @update:modelValue="handleRoleSelection"
-                inputId="role"
-              />
-              <label for="role">Role</label>
-            </FloatLabel>
-            <FloatLabel>
-              <AutoComplete
-                v-model="selectedCountry"
-                optionLabel="name"
-                dropdown
-                :suggestions="countrySuggestions"
-                @complete="handleCountrySearch"
-                @update:modelValue="handleCountrySelection"
-                inputId="country"
-              />
-              <label for="country">Country</label>
-            </FloatLabel>
-            <FloatLabel>
-              <Select
-                id="sort"
-                v-model="sort"
-                :options="sortOptions"
-                @update:modelValue="handleSortChange"
-                optionLabel="name"
-                class="min-w-30"
-              />
-              <label for="sort">Sort</label>
-            </FloatLabel>
-            <FloatLabel>
-              <Select
-                id="order"
-                v-model="order"
-                :options="orderOptions"
-                @update:modelValue="handleOrderChange"
-                optionLabel="name"
-                class="min-w-30"
-              />
-              <label for="order">Order</label>
-            </FloatLabel>
+    <div class="mt-4 hidden lg:block">
+      <DataTable :value="users">
+        <template #header>
+          <div class="flex flex-row justify-between items-start">
+            <div class="flex flex-row gap-4 flex-wrap">
+              <FloatLabel>
+                <InputText id="search" v-model="searchInput" />
+                <label for="search">Search</label>
+              </FloatLabel>
+              <FloatLabel>
+                <AutoComplete
+                  v-model="selectedRole"
+                  optionLabel="name"
+                  dropdown
+                  :suggestions="roleSuggestions"
+                  @complete="handleRoleSearch"
+                  @update:modelValue="handleRoleSelection"
+                  inputId="role"
+                />
+                <label for="role">Role</label>
+              </FloatLabel>
+              <FloatLabel>
+                <AutoComplete
+                  v-model="selectedCountry"
+                  optionLabel="name"
+                  dropdown
+                  :suggestions="countrySuggestions"
+                  @complete="handleCountrySearch"
+                  @update:modelValue="handleCountrySelection"
+                  inputId="country"
+                />
+                <label for="country">Country</label>
+              </FloatLabel>
+              <FloatLabel>
+                <Select
+                  id="sort"
+                  v-model="sort"
+                  :options="sortOptions"
+                  @update:modelValue="handleSortChange"
+                  optionLabel="name"
+                  class="min-w-30"
+                />
+                <label for="sort">Sort</label>
+              </FloatLabel>
+              <FloatLabel>
+                <Select
+                  id="order"
+                  v-model="order"
+                  :options="orderOptions"
+                  @update:modelValue="handleOrderChange"
+                  optionLabel="name"
+                  class="min-w-30"
+                />
+                <label for="order">Order</label>
+              </FloatLabel>
+            </div>
+            <Button class="min-w-30" label="Clear filters" @click="handleClearFilters" />
           </div>
-          <Button class="min-w-30" label="Clear filters" @click="handleClearFilters" />
-        </div>
-      </template>
-      <Column field="id" header="Id"></Column>
-      <Column field="firstName" header="Name"></Column>
-      <Column field="lastName" header="Last Name"></Column>
-      <Column field="email" header="Email"></Column>
-      <Column field="role.name" header="Role"></Column>
-      <Column field="country.name" header="Country"></Column>
-      <Column field="actions" alignFrozen="right" frozen header="Actions">
-        <template #body="slotProps">
-          <Button
-            icon="pi pi-trash"
-            variant="outlined"
-            rounded
-            severity="danger"
-            @click="confirmDeleteUser(slotProps.data)"
-          />
         </template>
-      </Column>
-      <template #empty>
-        <div class="p-4 text-center text-gray-500">No users found.</div>
-      </template>
-      <template #footer>
-        <Paginator
-          :rows="limit"
-          :first="first"
-          :totalRecords="total"
-          :rowsPerPageOptions="[10, 20, 30]"
-          @page="handlePageChange"
-        ></Paginator>
-      </template>
-    </DataTable>
+        <Column field="id" header="Id"></Column>
+        <Column field="firstName" header="Name"></Column>
+        <Column field="lastName" header="Last Name"></Column>
+        <Column field="email" header="Email"></Column>
+        <Column field="role.name" header="Role"></Column>
+        <Column field="country.name" header="Country"></Column>
+        <Column field="actions" alignFrozen="right" frozen header="Actions">
+          <template #body="slotProps">
+            <Button
+              icon="pi pi-trash"
+              variant="outlined"
+              rounded
+              severity="danger"
+              @click="confirmDeleteUser(slotProps.data)"
+            />
+          </template>
+        </Column>
+        <template #empty>
+          <div class="p-4 text-center text-gray-500">No users found.</div>
+        </template>
+        <template #footer>
+          <Paginator
+            :rows="limit"
+            :first="first"
+            :totalRecords="total"
+            :rowsPerPageOptions="[10, 20, 30]"
+            @page="handlePageChange"
+          ></Paginator>
+        </template>
+      </DataTable>
+    </div>
+    <div class="flex flex-wrap justify-center gap-4 lg:hidden mt-4">
+      <Card v-for="user in users" :key="user.id" style="width: 25rem; overflow: hidden">
+        <template #title>
+          <div class="flex flex-column items-center gap-4">
+            <img v-if="user.avatar" :src="user.avatar" class="max-h-12 max-w-12 rounded-full" />
+            <span>{{ `${user.firstName} ${user.lastName}` }}</span>
+          </div>
+        </template>
+        <template #subtitle>{{ user.email }}</template>
+        <template #content>
+          <p class="m-0">
+            This user is from <b>{{ user.country.name }}</b> and has the role of
+            <b>{{ user.role.name }}</b>
+          </p>
+        </template>
+        <template #footer>
+          <div class="flex gap-4 mt-1 justify-end">
+            <Button
+              icon="pi pi-trash"
+              variant="outlined"
+              rounded
+              severity="danger"
+              @click="confirmDeleteUser(user)"
+            />
+          </div>
+        </template>
+      </Card>
+      <Paginator
+        :rows="limit"
+        :first="first"
+        :totalRecords="total"
+        :rowsPerPageOptions="[10, 20, 30]"
+        @page="handlePageChange"
+      ></Paginator>
+    </div>
     <Dialog
       v-model:visible="deleteUserDialog"
       :style="{ width: '450px' }"
