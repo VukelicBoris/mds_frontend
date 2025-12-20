@@ -1,48 +1,52 @@
-# mds_frontend
+# MDS Frontend
 
-This template should help get you started developing with Vue 3 in Vite.
+A Vue 3 + TypeScript single-page application built with Vite.  
+The app displays a list of users with filtering, searching, sorting, and pagination.
 
-## Recommended IDE Setup
+The UI is responsive:
 
-[VS Code](https://code.visualstudio.com/) + [Vue (Official)](https://marketplace.visualstudio.com/items?itemName=Vue.volar) (and disable Vetur).
+- **Desktop / tablet**: table view (PrimeVue DataTable)
+- **Mobile**: card-based layout
 
-## Recommended Browser Setup
+All filters and pagination state are synchronized with the URL query parameters.
 
-- Chromium-based browsers (Chrome, Edge, Brave, etc.):
-  - [Vue.js devtools](https://chromewebstore.google.com/detail/vuejs-devtools/nhdogjmejiglipccpnnnanhbledajbpd) 
-  - [Turn on Custom Object Formatter in Chrome DevTools](http://bit.ly/object-formatters)
-- Firefox:
-  - [Vue.js devtools](https://addons.mozilla.org/en-US/firefox/addon/vue-js-devtools/)
-  - [Turn on Custom Object Formatter in Firefox DevTools](https://fxdx.dev/firefox-devtools-custom-object-formatters/)
+---
 
-## Type Support for `.vue` Imports in TS
+## Tech Stack
 
-TypeScript cannot handle type information for `.vue` imports by default, so we replace the `tsc` CLI with `vue-tsc` for type checking. In editors, we need [Volar](https://marketplace.visualstudio.com/items?itemName=Vue.volar) to make the TypeScript language service aware of `.vue` types.
+- **Vue 3** (Composition API)
+- **Vite**
+- **TypeScript**
+- **PrimeVue** (DataTable, AutoComplete, Paginator, etc.)
+- **Tailwind CSS** (layout, spacing, responsiveness)
+- **Lodash debounce** (debounced search)
 
-## Customize configuration
+---
 
-See [Vite Configuration Reference](https://vite.dev/config/).
+## Install Dependencies
 
-## Project Setup
-
-```sh
-npm install
-```
-
-### Compile and Hot-Reload for Development
+This project uses a custom install command:
 
 ```sh
-npm run dev
+npm run install:all
 ```
 
-### Type-Check, Compile and Minify for Production
+---
+
+## Run App
+
+Run the app with this command:
 
 ```sh
-npm run build
+npm run dev:all
 ```
 
-### Lint with [ESLint](https://eslint.org/)
+---
 
-```sh
-npm run lint
-```
+## App Details
+
+- Using router to display the UsersList page.
+- UsersList page uses fetching functions defined in /api folder to fetch data.
+- PrimeVue components are used to display the data.
+- Added functionality to search, filter and sort data.
+- Added functionality to delete users from list with confirmation dialog.
