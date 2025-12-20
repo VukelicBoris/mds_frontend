@@ -1,36 +1,6 @@
 {
   "users": [
     {
-      "id": 3,
-      "firstName": "Vicente",
-      "lastName": "Kuhic",
-      "email": "guy.herman0@hotmail.com",
-      "avatar": "https://avatars.githubusercontent.com/u/33574590",
-      "country": {
-        "id": 99,
-        "name": "Saint Kitts and Nevis"
-      },
-      "role": {
-        "id": 1,
-        "name": "Administrator"
-      }
-    },
-    {
-      "id": 4,
-      "firstName": "Gracie",
-      "lastName": "Thiel",
-      "email": "darlene_hagenes66@hotmail.com",
-      "avatar": null,
-      "country": {
-        "id": 72,
-        "name": "Latvia"
-      },
-      "role": {
-        "id": 6,
-        "name": "Support Agent"
-      }
-    },
-    {
       "id": 5,
       "firstName": "Korey",
       "lastName": "Blanda",
@@ -148,21 +118,6 @@
       "role": {
         "id": 6,
         "name": "Support Agent"
-      }
-    },
-    {
-      "id": 13,
-      "firstName": "Ole",
-      "lastName": "Aufderhar",
-      "email": "garrison.gusikowski19@gmail.com",
-      "avatar": null,
-      "country": {
-        "id": 30,
-        "name": "Ukraine"
-      },
-      "role": {
-        "id": 5,
-        "name": "QA Specialist"
       }
     },
     {
