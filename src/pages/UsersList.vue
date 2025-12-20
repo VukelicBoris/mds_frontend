@@ -1,272 +1,49 @@
 <script setup lang="ts">
-import { usersApi } from '@/api/users/users.api'
-import { type Order, type GetUserListParams, type Sort, type User } from '@/api/users/users.types'
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
 import DataTable from 'primevue/datatable'
 import Column from 'primevue/column'
 import {
   AutoComplete,
   Button,
-  // Card,
   Dialog,
   FloatLabel,
   InputText,
   Paginator,
   Select,
-  type AutoCompleteCompleteEvent,
-  type PageState,
+  ProgressSpinner,
 } from 'primevue'
-import { countriesApi } from '@/api/countries/countries.api'
-import type { Country } from '@/api/countries/countries.types'
-import { rolesApi } from '@/api/roles/roles.api'
-import type { Role } from '@/api/roles/roles.types'
-import debounce from 'lodash.debounce'
 import UserCard from '@/components/UserCard.vue'
+import { useUsers } from '@/composables/useUsers'
 
-const users = ref<User[]>([])
-const total = ref<number>(0)
-
-const countries = ref<Country[]>([])
-const countrySuggestions = ref<Country[]>([])
-const selectedCountry = ref<Country | null>(null)
-
-const roles = ref<Role[]>([])
-const roleSuggestions = ref<Role[]>([])
-const selectedRole = ref<Role | null>(null)
-
-const searchInput = ref<string>('')
-
-const sort = ref<Sort | null>(null)
-const sortOptions = ref<Sort[]>([
-  { id: 'id', name: 'Id' },
-  { id: 'firstName', name: 'First Name' },
-  { id: 'lastName', name: 'Last Name' },
-  { id: 'email', name: 'Email' },
-])
-
-const order = ref<Order | null>(null)
-const orderOptions = ref<Order[]>([
-  { id: 'asc', name: 'Ascending' },
-  { id: 'desc', name: 'Descending' },
-])
-
-const selectedUser = ref<User | null>(null)
-const deleteUserDialog = ref<boolean>(false)
-const deletingUser = ref<boolean>(false)
-
-const route = useRoute()
-const router = useRouter()
-
-const page = computed(() => {
-  return route.query.page ? Number(route.query.page) : 1
-})
-const limit = computed(() => {
-  return route.query.limit ? Number(route.query.limit) : 10
-})
-const first = computed(() => {
-  return (page.value - 1) * limit.value
-})
-
-const fetchUsers = async () => {
-  try {
-    const params: GetUserListParams = { _page: page.value, _limit: limit.value }
-
-    if (route.query['role.id']) params['role.id'] = Number(route.query['role.id'])
-    if (route.query['country.id']) params['country.id'] = Number(route.query['country.id'])
-    if (route.query['q']) params['q'] = String(route.query['q'])
-    if (route.query['_sort']) params['_sort'] = String(route.query['_sort'])
-    if (route.query['_order']) params['_order'] = String(route.query['_order'])
-
-    const res = await usersApi.getAll(params)
-    total.value = Number(res.headers['x-total-count'] ?? 0)
-    users.value = res.data
-  } catch (error) {
-    console.log(error)
-  }
-}
-
-const fetchCountries = async () => {
-  try {
-    const res = await countriesApi.getAll()
-    countries.value = res
-    countrySuggestions.value = res
-  } catch (error) {
-    console.log(error)
-  }
-}
-
-const fetchRoles = async () => {
-  try {
-    const res = await rolesApi.getAll()
-    roles.value = res
-    roleSuggestions.value = res
-  } catch (error) {
-    console.log(error)
-  }
-}
-
-onMounted(() => {
-  fetchCountries()
-  fetchRoles()
-})
-
-watch(
-  [
-    page,
-    limit,
-    () => route.query['role.id'],
-    () => route.query['country.id'],
-    () => route.query['q'],
-    () => route.query['_sort'],
-    () => route.query['_order'],
-  ],
-  () => {
-    fetchUsers()
-  },
-  { immediate: true },
-)
-
-const updateSearchQuery = debounce((value: string) => {
-  const query: Record<string, string> = {
-    ...route.query,
-    page: '1',
-  }
-  if (value) {
-    query['q'] = value
-  } else {
-    delete query['q']
-  }
-  router.replace({
-    query: query,
-  })
-}, 400)
-
-watch(searchInput, (value) => {
-  updateSearchQuery(value)
-})
-
-const handleClearFilters = () => {
-  selectedRole.value = null
-  selectedCountry.value = null
-  searchInput.value = ''
-  sort.value = null
-  order.value = null
-
-  router.replace({
-    query: {
-      page: route.query.page ?? '1',
-      limit: route.query.limit ?? '10',
-    },
-  })
-}
-
-const handlePageChange = (event: PageState) => {
-  router.replace({
-    query: {
-      ...route.query,
-      page: String(event.page + 1),
-      limit: String(event.rows),
-    },
-  })
-}
-
-const handleRoleSelection = (role: Role) => {
-  if (typeof role === 'object') {
-    router.replace({ query: { ...route.query, page: '1', 'role.id': String(role.id) } })
-  }
-}
-const handleCountrySelection = (country: Country) => {
-  if (typeof country === 'object') {
-    router.replace({ query: { ...route.query, page: '1', 'country.id': String(country.id) } })
-  }
-}
-const handleSortChange = (value: Sort) => {
-  router.replace({ query: { ...route.query, page: '1', _sort: String(value.id) } })
-}
-const handleOrderChange = (value: Order) => {
-  router.replace({ query: { ...route.query, page: '1', _order: String(value.id) } })
-}
-
-const handleRoleSearch = (event: AutoCompleteCompleteEvent) => {
-  const res = roles.value.filter((r) => r.name.toLowerCase().includes(event.query.toLowerCase()))
-  console.log(res)
-
-  roleSuggestions.value = res
-}
-const handleCountrySearch = (event: AutoCompleteCompleteEvent) => {
-  const res = countries.value.filter((c) =>
-    c.name.toLowerCase().includes(event.query.toLowerCase()),
-  )
-  countrySuggestions.value = res
-}
-
-const confirmDeleteUser = (user: User) => {
-  selectedUser.value = user
-  deleteUserDialog.value = true
-}
-const cancelDelete = () => {
-  deleteUserDialog.value = false
-  selectedUser.value = null
-}
-const deleteUser = async () => {
-  if (selectedUser.value?.id) {
-    try {
-      deletingUser.value = true
-      await usersApi.delete(selectedUser.value?.id)
-      fetchUsers()
-      deletingUser.value = false
-      deleteUserDialog.value = false
-      selectedUser.value = null
-    } catch (error) {
-      console.log(error)
-    }
-  }
-}
-
-watch(
-  [roles, () => route.query['role.id']],
-  () => {
-    const id = Number(route.query['role.id'])
-    selectedRole.value = id ? (roles.value.find((r) => Number(r.id) === id) ?? null) : null
-  },
-  { immediate: true },
-)
-watch(
-  [countries, () => route.query['country.id']],
-  () => {
-    const id = Number(route.query['country.id'])
-    selectedCountry.value = id ? (countries.value.find((c) => Number(c.id) === id) ?? null) : null
-  },
-  { immediate: true },
-)
-watch(
-  () => route.query['q'],
-  (q) => {
-    searchInput.value = q ? String(q) : ''
-  },
-  { immediate: true },
-)
-watch(
-  [() => route.query['_sort']],
-  () => {
-    const id = String(route.query['_sort'])
-    sort.value = id ? (sortOptions.value.find((s) => String(s.id) === id) ?? null) : null
-  },
-  { immediate: true },
-)
-watch(
-  [() => route.query['_order']],
-  () => {
-    const id = String(route.query['_order'])
-    order.value = id ? (orderOptions.value.find((o) => String(o.id) === id) ?? null) : null
-  },
-  { immediate: true },
-)
-
-onBeforeUnmount(() => {
-  updateSearchQuery.cancel()
-})
+const {
+  users,
+  total,
+  countrySuggestions,
+  selectedCountry,
+  roleSuggestions,
+  selectedRole,
+  searchInput,
+  sort,
+  sortOptions,
+  order,
+  orderOptions,
+  selectedUser,
+  deleteUserDialog,
+  deletingUser,
+  confirmDeleteUser,
+  cancelDelete,
+  deleteUser,
+  handleRoleSearch,
+  handleRoleSelection,
+  handleCountrySearch,
+  handleCountrySelection,
+  handleSortChange,
+  handleOrderChange,
+  handleClearFilters,
+  handlePageChange,
+  first,
+  limit,
+  isLoading,
+} = useUsers()
 </script>
 
 <template>
@@ -328,7 +105,7 @@ onBeforeUnmount(() => {
       <Button class="min-w-30" label="Clear filters" @click="handleClearFilters" />
     </div>
     <div class="mt-6 hidden lg:block">
-      <DataTable :value="users">
+      <DataTable :loading="isLoading" :value="users">
         <Column field="id" header="Id"></Column>
         <Column field="firstName" header="Name"></Column>
         <Column field="lastName" header="Last Name"></Column>
@@ -361,12 +138,18 @@ onBeforeUnmount(() => {
       </DataTable>
     </div>
     <div class="flex flex-wrap justify-center gap-4 lg:hidden mt-4">
-      <UserCard
-        v-for="user in users"
-        :key="user.id"
-        :user
-        @confirmDeleteUser="confirmDeleteUser(user)"
-      />
+      <div v-if="isLoading" class="w-full flex justify-center items-center">
+        <ProgressSpinner />
+      </div>
+      <div v-else-if="users.length > 0" class="flex flex-wrap justify-center gap-4">
+        <UserCard
+          v-for="user in users"
+          :key="user.id"
+          :user
+          @confirmDeleteUser="confirmDeleteUser(user)"
+        />
+      </div>
+      <div v-else class="p-4 text-center text-gray-500 w-full">No users found.</div>
       <Paginator
         :rows="limit"
         :first="first"
