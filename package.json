@@ -10,6 +10,8 @@
     "dev": "vite",
     "dev:be": "npm run start --prefix backend",
     "dev:all": "concurrently \"npm run dev\" \"npm run dev:be\"",
+    "install:be": "npm install --prefix backend",
+    "install:all": "concurrently \"npm install\" \"npm run install:be\"",
     "build": "run-p type-check \"build-only {@}\" --",
     "preview": "vite preview",
     "build-only": "vite build",
