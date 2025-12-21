@@ -7,11 +7,16 @@ import { useCountries } from './useCountries'
 import { useRoles } from './useRoles'
 import { useToast } from 'primevue/usetoast'
 import { useSearch } from './useSearch'
+import { useDeleteUser } from './useDeleteUser'
 
 export function useUsers() {
+  const route = useRoute()
+  const router = useRouter()
+
   const users = ref<User[]>([])
   const total = ref<number>(0)
   const isLoading = ref<boolean>(false)
+
   const toast = useToast()
 
   const { countrySuggestions, selectedCountry, handleCountrySelection, handleCountrySearch } =
@@ -20,37 +25,6 @@ export function useUsers() {
   const { roleSuggestions, selectedRole, handleRoleSelection, handleRoleSearch } = useRoles()
 
   const { searchInput } = useSearch('q')
-
-  const sort = ref<Sort | null>(null)
-  const sortOptions = ref<Sort[]>([
-    { id: 'id', name: 'Id' },
-    { id: 'firstName', name: 'First Name' },
-    { id: 'lastName', name: 'Last Name' },
-    { id: 'email', name: 'Email' },
-  ])
-
-  const order = ref<Order | null>(null)
-  const orderOptions = ref<Order[]>([
-    { id: 'asc', name: 'Ascending' },
-    { id: 'desc', name: 'Descending' },
-  ])
-
-  const selectedUser = ref<User | null>(null)
-  const deleteUserDialog = ref<boolean>(false)
-  const deletingUser = ref<boolean>(false)
-
-  const route = useRoute()
-  const router = useRouter()
-
-  const page = computed(() => {
-    return route.query.page ? Number(route.query.page) : 1
-  })
-  const limit = computed(() => {
-    return route.query.limit ? Number(route.query.limit) : 10
-  })
-  const first = computed(() => {
-    return (page.value - 1) * limit.value
-  })
 
   const fetchUsers = async () => {
     try {
@@ -73,6 +47,39 @@ export function useUsers() {
       isLoading.value = false
     }
   }
+
+  const {
+    selectedUser,
+    deleteUserDialog,
+    deletingUser,
+    confirmDeleteUser,
+    cancelDelete,
+    deleteUser,
+  } = useDeleteUser(fetchUsers)
+
+  const sort = ref<Sort | null>(null)
+  const sortOptions = ref<Sort[]>([
+    { id: 'id', name: 'Id' },
+    { id: 'firstName', name: 'First Name' },
+    { id: 'lastName', name: 'Last Name' },
+    { id: 'email', name: 'Email' },
+  ])
+
+  const order = ref<Order | null>(null)
+  const orderOptions = ref<Order[]>([
+    { id: 'asc', name: 'Ascending' },
+    { id: 'desc', name: 'Descending' },
+  ])
+
+  const page = computed(() => {
+    return route.query.page ? Number(route.query.page) : 1
+  })
+  const limit = computed(() => {
+    return route.query.limit ? Number(route.query.limit) : 10
+  })
+  const first = computed(() => {
+    return (page.value - 1) * limit.value
+  })
 
   watch(
     [
@@ -120,29 +127,6 @@ export function useUsers() {
   }
   const handleOrderChange = (value: Order) => {
     router.replace({ query: { ...route.query, page: '1', _order: String(value.id) } })
-  }
-
-  const confirmDeleteUser = (user: User) => {
-    selectedUser.value = user
-    deleteUserDialog.value = true
-  }
-  const cancelDelete = () => {
-    deleteUserDialog.value = false
-    selectedUser.value = null
-  }
-  const deleteUser = async () => {
-    if (selectedUser.value?.id) {
-      try {
-        deletingUser.value = true
-        await usersApi.delete(selectedUser.value?.id)
-        fetchUsers()
-        deletingUser.value = false
-        deleteUserDialog.value = false
-        selectedUser.value = null
-      } catch (error) {
-        console.log(error)
-      }
-    }
   }
 
   watch(
