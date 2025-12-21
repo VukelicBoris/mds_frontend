@@ -1,12 +1,12 @@
 import { usersApi } from '@/api/users/users.api'
 import type { User, Sort, Order, GetUserListParams } from '@/api/users/users.types'
-import debounce from 'lodash.debounce'
-import type { PageState, AutoCompleteCompleteEvent } from 'primevue'
-import { ref, computed, watch, onBeforeUnmount, onMounted } from 'vue'
+import type { PageState } from 'primevue'
+import { ref, computed, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useCountries } from './useCountries'
 import { useRoles } from './useRoles'
 import { useToast } from 'primevue/usetoast'
+import { useSearch } from './useSearch'
 
 export function useUsers() {
   const users = ref<User[]>([])
@@ -19,7 +19,7 @@ export function useUsers() {
 
   const { roleSuggestions, selectedRole, handleRoleSelection, handleRoleSearch } = useRoles()
 
-  const searchInput = ref<string>('')
+  const { searchInput } = useSearch('q')
 
   const sort = ref<Sort | null>(null)
   const sortOptions = ref<Sort[]>([
@@ -90,25 +90,6 @@ export function useUsers() {
     { immediate: true },
   )
 
-  const updateSearchQuery = debounce((value: string) => {
-    const query: Record<string, string> = {
-      ...route.query,
-      page: '1',
-    }
-    if (value) {
-      query['q'] = value
-    } else {
-      delete query['q']
-    }
-    router.replace({
-      query: query,
-    })
-  }, 400)
-
-  watch(searchInput, (value) => {
-    updateSearchQuery(value)
-  })
-
   const handleClearFilters = () => {
     selectedRole.value = null
     selectedCountry.value = null
@@ -165,13 +146,6 @@ export function useUsers() {
   }
 
   watch(
-    () => route.query['q'],
-    (q) => {
-      searchInput.value = q ? String(q) : ''
-    },
-    { immediate: true },
-  )
-  watch(
     [() => route.query['_sort']],
     () => {
       const id = String(route.query['_sort'])
@@ -187,10 +161,6 @@ export function useUsers() {
     },
     { immediate: true },
   )
-
-  onBeforeUnmount(() => {
-    updateSearchQuery.cancel()
-  })
 
   return {
     users,
