@@ -50,3 +50,7 @@ npm run dev:all
 - PrimeVue components are used to display the data.
 - Added functionality to search, filter and sort data.
 - Added functionality to delete users from list with confirmation dialog.
+
+---
+
+### NOTE: If you have issues using "concurrently" try running the regular "npm i" before the "install:all" and "dev:all" scripts
