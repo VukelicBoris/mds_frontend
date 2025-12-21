@@ -6,11 +6,13 @@ import { ref, computed, watch, onBeforeUnmount, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useCountries } from './useCountries'
 import { useRoles } from './useRoles'
+import { useToast } from 'primevue/usetoast'
 
 export function useUsers() {
   const users = ref<User[]>([])
   const total = ref<number>(0)
   const isLoading = ref<boolean>(false)
+  const toast = useToast()
 
   const { countrySuggestions, selectedCountry, handleCountrySelection, handleCountrySearch } =
     useCountries()
@@ -66,6 +68,7 @@ export function useUsers() {
       users.value = res.data
     } catch (error) {
       console.log(error)
+      toast.add({ severity: 'error', summary: 'Error', detail: 'Failed to fetch users.' })
     } finally {
       isLoading.value = false
     }

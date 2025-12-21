@@ -7,7 +7,7 @@ import AppHeader from './components/AppHeader.vue'
 <template>
   <div class="app-wrapper flex flex-col">
     <AppHeader />
-    <div class="grow-1 overflow-auto">
+    <div class="flex flex-col grow-1 overflow-auto">
       <RouterView />
       <AppFooter />
     </div>

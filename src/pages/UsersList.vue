@@ -47,7 +47,7 @@ const {
 </script>
 
 <template>
-  <div class="flex flex-col p-4 users-wrapper">
+  <div class="flex flex-col p-4 grow-1 users-wrapper">
     <h1 class="text-4xl font-bold">Users</h1>
     <div class="flex flex-row justify-between items-start mt-6">
       <div class="flex flex-row gap-x-4 gap-y-6 flex-wrap">
